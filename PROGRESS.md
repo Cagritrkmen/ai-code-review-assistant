@@ -1,10 +1,17 @@
 # Progress
 - [x] Architecture approved (2026-12-09: venv + pip, git initialised, mock provider first)
 - [x] Mock API (Milestone 1)
-- [ ] LLM integration (Milestone 2)
-- [ ] Frontend (Milestone 3)
-- [ ] Evaluation (Milestone 4)
-- [ ] Docker and documentation (Milestone 5)
+- [x] LLM integration (Milestone 2) — pipeline + Ollama adapter; real model NOT yet verified
+- [x] Frontend (Milestone 3)
+- [x] Evaluation (Milestone 4) — harness done; only mock provider measured
+- [x] Docker and documentation (Milestone 5) — images NOT yet built (Docker daemon was off)
+- [ ] Learner answers interview questions (deferred to the end at learner's request)
+- [ ] Optional Milestone 6 (static analysis, diff review, GitHub integration)
+
+## Open verification items (need the learner)
+1. Start Docker Desktop, run `docker compose up --build`, open http://localhost:3000.
+2. Approve and run a local model: `ollama pull qwen2.5-coder:7b`, `ollama serve`,
+   then `python -m eval.run_eval --provider ollama` to get the first real LLM numbers.
 
 ## Milestone 1: Scaffold, mock API, health endpoint, tests (2026-12-09)
 
@@ -115,3 +122,24 @@ collected and answered at the end instead of after each milestone.
 
 ### Next
 - With approval: `ollama pull <model>` and `python -m eval.run_eval --provider ollama` to compare v1/v2.
+
+## Milestone 5: Docker, README, documentation (2026-12-09)
+
+### Completed
+- `backend/Dockerfile`: python:3.13-slim, dependency layer cached separately, non-root user,
+  HEALTHCHECK on `/health`. Runtime vs dev requirements split (`requirements-dev.txt` adds pytest;
+  httpx is now a runtime dependency for the Ollama adapter).
+- `frontend/Dockerfile`: multi-stage (deps -> build -> runtime) using Next.js `output: "standalone"`,
+  runs as `node`. `BACKEND_URL` is a build arg because next.config is serialised at build time.
+- `docker-compose.yml`: only the frontend port is published; frontend waits for a healthy backend;
+  Ollama reachable on the host via `host.docker.internal`.
+- Root `README.md` (architecture diagram, quick start, config, API, tests, measured eval, security
+  and limitations, design decisions), `docs/CV_BULLETS.md` (truthful claims + "do not claim" list).
+- Removed unused create-next-app template assets.
+
+### Evidence (actually run)
+- `docker compose config --quiet` -> valid. **Images were not built** (Docker daemon not running).
+- Standalone server checked locally the same way the image runs it (`node server.js`):
+  page 200, `POST /api/reviews` and `/api/health` proxied to FastAPI.
+- Final run: backend `pytest -q` -> **53 passed**; frontend `npm test` -> **26 passed**;
+  lint exit 0; typecheck exit 0.

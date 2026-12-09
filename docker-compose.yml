@@ -1,0 +1,28 @@
+# docker compose up --build        -> http://localhost:3000 (mock provider)
+#
+# Only the frontend is published to the host. The backend is reachable only
+# on the internal Compose network as http://backend:8000 (service name DNS).
+services:
+  backend:
+    build: ./backend
+    environment:
+      LLM_PROVIDER: ${LLM_PROVIDER:-mock}
+      PROMPT_VERSION: ${PROMPT_VERSION:-v2}
+      # Ollama running on the host machine (Docker Desktop host alias).
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5-coder:7b}
+      LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-60}
+      MAX_CONCURRENT_REVIEWS: ${MAX_CONCURRENT_REVIEWS:-4}
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        BACKEND_URL: http://backend:8000
+    ports:
+      - "3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped

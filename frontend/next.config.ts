@@ -5,6 +5,8 @@ import type { NextConfig } from "next";
 const backendUrl = process.env.BACKEND_URL ?? "http://127.0.0.1:8000";
 
 const nextConfig: NextConfig = {
+  // Self-contained server for the Docker image (see Dockerfile).
+  output: "standalone",
   // Proxy /api/* to FastAPI so the browser calls the same origin (no CORS).
   rewrites() {
     return [{ source: "/api/:path*", destination: `${backendUrl}/api/:path*` }];
