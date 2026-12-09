@@ -63,3 +63,30 @@ collected and answered at the end instead of after each milestone.
 ### Not done / risks
 - Hosted provider (paid API) intentionally not implemented; requires explicit approval.
 - Whether a given Ollama model honours the JSON schema (`$defs` references) is unverified.
+
+## Milestone 3: Review UI (2026-12-09)
+
+### Completed
+- Editor: CodeMirror 6 wrapped in a small React component (`CodeEditor.tsx`), chosen over Monaco
+  (bundled from npm, no CDN loader, lighter, works in jsdom tests). Line highlights per severity via
+  a StateField of line decorations that follow edits; `revealLine` scrolls to a finding.
+- `ReviewWorkbench` (state container), `FindingsPanel` / `FindingCard` / `SeverityBadge` (presentational).
+- States: idle, loading (skeleton, cancel via AbortController), error (status-specific message +
+  retry), success, no findings ("not proof of correctness"), filtered empty, stale results after edits.
+- Severity filter chips (`aria-pressed`), expandable finding detail (`aria-expanded`), Ctrl/Cmd+Enter,
+  `aria-live` announcements, visible focus, reduced-motion support, responsive (stacked < lg).
+- External-provider consent checkbox driven by `/api/health` `external` flag.
+- Model text rendered only as React text nodes (no `dangerouslySetInnerHTML`), covered by a test.
+- Test setup: Vitest 4 + jsdom 29 + Testing Library (Node 22 compatible; Vitest 5/jsdom 31 need Node 24.15+).
+  `.npmrc` sets `legacy-peer-deps=true` to work around an npm resolver crash on optional peer chains.
+
+### Bug found and fixed during visual check
+- On cold loads the line-number gutter was misaligned (24px vs 20.8px lines). Traced with headless
+  Edge via CDP: CodeMirror measured line height before final styles applied and never re-measured.
+  Fix: layout metrics in static CSS + ResizeObserver that triggers a re-measure (theme compartment
+  swap) only when the real line height disagrees with CodeMirror's. Verified on repeated cold loads.
+
+### Evidence (actually run)
+- `npm test` -> **4 files, 26 tests passed**; `npm run lint` clean; `npm run typecheck` clean; `npm run build` OK.
+- End to end (FastAPI :8000 + `next start` :3000, headless Edge): sample review -> 3 findings
+  (L3 secret, L8 eval, L9 bare except), 3 highlighted editor lines. Screenshots in `docs/screenshots/`.
