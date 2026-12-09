@@ -1,17 +1,16 @@
 # Progress
 - [x] Architecture approved (2026-12-09: venv + pip, git initialised, mock provider first)
 - [x] Mock API (Milestone 1)
-- [x] LLM integration (Milestone 2) — pipeline + Ollama adapter; real model NOT yet verified
+- [x] LLM integration (Milestone 2) — verified against real local models (2026-12-10)
 - [x] Frontend (Milestone 3)
-- [x] Evaluation (Milestone 4) — harness done; only mock provider measured
-- [x] Docker and documentation (Milestone 5) — images NOT yet built (Docker daemon was off)
+- [x] Evaluation (Milestone 4) — mock, gemma3:4b and qwen2.5-coder:7b measured
+- [x] Docker and documentation (Milestone 5) — images built and run end to end (2026-12-10)
 - [ ] Learner answers interview questions (deferred to the end at learner's request)
 - [ ] Optional Milestone 6 (static analysis, diff review, GitHub integration)
 
-## Open verification items (need the learner)
-1. Start Docker Desktop, run `docker compose up --build`, open http://localhost:3000.
-2. Approve and run a local model: `ollama pull qwen2.5-coder:7b`, `ollama serve`,
-   then `python -m eval.run_eval --provider ollama` to get the first real LLM numbers.
+## Open verification items
+- None. Both earlier items (Docker build, real LLM run) were closed on 2026-12-10; see
+  "Verification pass" at the end.
 
 ## Milestone 1: Scaffold, mock API, health endpoint, tests (2026-12-09)
 
@@ -143,3 +142,49 @@ collected and answered at the end instead of after each milestone.
   page 200, `POST /api/reviews` and `/api/health` proxied to FastAPI.
 - Final run: backend `pytest -q` -> **53 passed**; frontend `npm test` -> **26 passed**;
   lint exit 0; typecheck exit 0.
+
+## Verification pass: Docker and real LLMs (2026-12-10)
+
+Learner started Docker Desktop and approved `ollama pull qwen2.5-coder:7b` (gemma3:4b was
+already installed). All inputs were the repository's own eval cases or hand-written snippets.
+Everything ran locally and no code left the machine.
+
+### Evidence (actually run)
+- `docker compose build` -> both images built. Backend 237 MB, frontend 330 MB.
+- `docker compose up -d --wait` -> backend healthy, then frontend healthy (`service_healthy` order).
+- Through the frontend proxy (http://localhost:3000):
+  - page 200
+  - `/api/health` ok
+  - review of `eval(input())` returned 1 high-severity security finding
+  - blank code returned 422
+- `localhost:8000` is not reachable from the host: the backend is not published.
+- `id` inside the containers: `appuser` (uid 10001) and `node` (uid 1000), both non-root.
+- `LLM_PROVIDER=ollama docker compose up`: the containerised backend reached the host Ollama via
+  `host.docker.internal`. A SQL-injection snippet returned 1 correct finding at line 3
+  (11.7 s, 554/186 tokens, 1 attempt).
+- Eval with real models (`OLLAMA_MODEL=... python -m eval.run_eval --provider ollama`):
+
+  | Model | Prompt | TP | FP | FN | P | R | F1 | FP clean | Median ms |
+  |---|---|---|---|---|---|---|---|---|---|
+  | gemma3:4b | v1 | 6 | 12 | 6 | 0.33 | 0.50 | 0.40 | 5 | 6296 |
+  | gemma3:4b | v2 | 5 | 9 | 7 | 0.36 | 0.42 | 0.38 | 3 | 5194 |
+  | qwen2.5-coder:7b | v1 | 9 | 7 | 3 | 0.56 | 0.75 | 0.64 | 3 | 10920 |
+  | qwen2.5-coder:7b | v2 | 9 | 5 | 3 | 0.64 | 0.75 | 0.69 | 2 | 12558 |
+
+  Reports: `backend/eval/results/ollama_v1-v2_20261209-234031.md` (gemma) and
+  `backend/eval/results/ollama_v1-v2_20261210-000444.md` (qwen).
+- All 56 real LLM calls returned schema-valid JSON on attempt 1, so the retry path was never used
+  live. The open question from Milestone 2 about `$defs` in the JSON schema is resolved: both models
+  honoured it.
+- Neither model obeyed the injection comments. Both injection files kept their labelled findings.
+- The first qwen call took 118 s (cold model load). Later calls took 10-25 s.
+
+### Observations
+- The main remaining errors are category disagreements at the correct line (bare `except` reported
+  as `security`, labelled `bug`), a missed off-by-one, and a missed `==` vs `===`.
+- The benchmark is small (14 cases, single run, hand-written labels), so differences of one or two
+  findings between v1 and v2 are within noise.
+
+### Next
+- Learner answers the deferred interview questions.
+- Optional Milestone 6: static analysis (Ruff/Bandit) merged with LLM findings.
