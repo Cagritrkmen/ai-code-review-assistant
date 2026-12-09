@@ -8,8 +8,7 @@ from fastapi import Depends, FastAPI, HTTPException, status
 
 from app.config import Settings, get_settings
 from app.providers.base import LLMProvider
-from app.providers.mock import MockProvider
-from app.providers.ollama import OllamaProvider
+from app.providers.factory import create_provider
 from app.review_service import (
     InputTooLargeError,
     ProviderTimeoutError,
@@ -40,13 +39,7 @@ def get_review_slots() -> asyncio.Semaphore:
 
 def get_provider(settings: SettingsDep) -> LLMProvider:
     """Dependency that picks the provider adapter. Tests override this."""
-    if settings.llm_provider == "ollama":
-        return OllamaProvider(
-            base_url=settings.ollama_base_url,
-            model=settings.ollama_model,
-            timeout_seconds=settings.llm_timeout_seconds,
-        )
-    return MockProvider()
+    return create_provider(settings)
 
 
 ProviderDep = Annotated[LLMProvider, Depends(get_provider)]

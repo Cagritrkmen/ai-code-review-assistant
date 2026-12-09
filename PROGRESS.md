@@ -90,3 +90,28 @@ collected and answered at the end instead of after each milestone.
 - `npm test` -> **4 files, 26 tests passed**; `npm run lint` clean; `npm run typecheck` clean; `npm run build` OK.
 - End to end (FastAPI :8000 + `next start` :3000, headless Edge): sample review -> 3 findings
   (L3 secret, L8 eval, L9 bare except), 3 highlighted editor lines. Screenshots in `docs/screenshots/`.
+
+## Milestone 4: Evaluation (2026-12-09)
+
+### Completed
+- `backend/eval/`: 14 labelled cases (9 bug, 3 clean negatives, 2 prompt-injection) as plain source
+  files read as text only; ground truth in `labels.json` with `expected` and `optional` labels.
+- `eval/scoring.py`: matching rule fixed before running (same category + line overlap ±1, one-to-one,
+  optional labels ignored, category mismatches listed for manual adjudication); precision/recall/F1
+  return `None` when undefined instead of fake 0/1.
+- `eval/run_eval.py`: runs the real pipeline (`run_review`) per prompt version, records latency,
+  attempts, token usage (when the provider reports it), errors; robustness checks with canned
+  outputs (malformed JSON, retry recovery, out-of-range lines, fenced JSON). Report + JSON in
+  `eval/results/`.
+- Provider construction moved to `app/providers/factory.py` (shared by API and eval).
+
+### Evidence (actually run)
+- `pytest -q` -> **53 passed, 1 warning** (9 new scoring tests incl. a label-drift guard).
+- `python -m eval.run_eval` (mock provider), both prompts identical as expected:
+  TP 4, FP 2, FN 8 -> precision 0.67, recall 0.33, F1 0.44; 1 FP on clean code
+  (comment mentioning `eval()`); 0 errors; robustness checks 4/4 pass.
+  Report: `backend/eval/results/mock_v1-v2_20261209-181213.md`.
+- These numbers describe the regex mock, NOT an LLM. No LLM evaluation has been run yet.
+
+### Next
+- With approval: `ollama pull <model>` and `python -m eval.run_eval --provider ollama` to compare v1/v2.
