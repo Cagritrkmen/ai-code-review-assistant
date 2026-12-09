@@ -6,11 +6,12 @@ from a few simple regex rules so the UI and tests get realistic data.
 This is NOT real code review.
 """
 
+import asyncio
 import json
 import re
 from dataclasses import dataclass
 
-from app.providers.base import LLMProvider
+from app.providers.base import LLMProvider, ProviderResponse
 
 _NUMBERED_LINE = re.compile(r"^\s*(\d+)\| ?(.*)$")
 _CODE_BLOCK = re.compile(r"<code>\n(.*)\n</code>", re.DOTALL)
@@ -76,16 +77,26 @@ _RULES: tuple[_Rule, ...] = (
 
 class MockProvider(LLMProvider):
     name = "mock"
+    external = False
 
-    def __init__(self, canned_response: str | None = None) -> None:
-        # Tests can inject any raw output (even malformed JSON) to exercise
-        # the validation path exactly like a misbehaving real model would.
-        self._canned_response = canned_response
+    def __init__(
+        self, canned_responses: list[str] | None = None, delay_seconds: float = 0.0
+    ) -> None:
+        # Tests can inject raw outputs (even malformed JSON) to exercise the
+        # validation and retry paths exactly like a misbehaving real model.
+        # Each call returns the next canned response; the last one repeats.
+        self._canned = canned_responses
+        self._delay = delay_seconds
+        self.calls: list[tuple[str, str]] = []
 
-    async def complete(self, system_prompt: str, user_prompt: str) -> str:
-        if self._canned_response is not None:
-            return self._canned_response
-        return json.dumps(self._review(user_prompt))
+    async def complete(self, system_prompt: str, user_prompt: str) -> ProviderResponse:
+        self.calls.append((system_prompt, user_prompt))
+        if self._delay:
+            await asyncio.sleep(self._delay)
+        if self._canned:
+            index = min(len(self.calls), len(self._canned)) - 1
+            return ProviderResponse(text=self._canned[index])
+        return ProviderResponse(text=json.dumps(self._review(user_prompt)))
 
     def _review(self, user_prompt: str) -> dict:
         language_match = _LANGUAGE.search(user_prompt)

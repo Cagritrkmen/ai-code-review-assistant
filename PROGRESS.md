@@ -38,6 +38,28 @@ pytest 9.2.0, httpx 0.29.0; Node 22.23.5, next 16.5.1, react 19.3.1, tailwindcss
 - Bounded retry on malformed output, provider timeout, concurrency limit.
 - Real prompt design and versioning; Ollama provider (local, free) after approval.
 
-### Next steps
-- Learner answers Milestone 1 interview questions.
-- Then Milestone 2: prompt design, provider adapter, validation, timeouts.
+Note: at the learner's request (2026-12-09) interview questions for all milestones are
+collected and answered at the end instead of after each milestone.
+
+## Milestone 2: Prompt design, provider adapter, validation, reliability (2026-12-09)
+
+### Completed
+- Versioned prompts `v1` (baseline) and `v2` (precision rules, injection handling, severity guide)
+  in `app/prompts.py`; code always line-numbered inside `<code>` tags and declared untrusted.
+- `app/validation.py`: JSON extraction (tolerates fences/chatter), schema validation with
+  error summaries that never include raw output, line grounding (drop out-of-range findings,
+  report count in `limitations`, renumber ids).
+- Bounded retry (`LLM_MAX_RETRIES`, default 1) with schema-error feedback to the model.
+- Timeout per attempt (`asyncio.wait_for`) -> 504; concurrency limit (semaphore, fail fast) -> 503;
+  provider unreachable -> 502; invalid output after retries -> 502.
+- `OllamaProvider` (local, `/api/chat`, JSON-schema `format`, temperature 0, token usage).
+- Response gained additive fields: `prompt_version`, `attempts`, `usage`. Health reports `external`.
+
+### Evidence (actually run)
+- `pytest -q` -> **44 passed, 1 warning in 0.48s** (same Starlette deprecation warning).
+- Ollama adapter tested only with `httpx.MockTransport` (fake HTTP).
+  **Not verified against a real Ollama model** (server not running, no model pulled; needs approval).
+
+### Not done / risks
+- Hosted provider (paid API) intentionally not implemented; requires explicit approval.
+- Whether a given Ollama model honours the JSON schema (`$defs` references) is unverified.

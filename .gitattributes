@@ -1,0 +1,4 @@
+# Normalise line endings in the repo so Linux containers get LF files.
+* text=auto eol=lf
+*.png binary
+*.ico binary

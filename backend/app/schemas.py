@@ -95,11 +95,25 @@ class ReviewResult(BaseModel):
 # ---------------------------------------------------------------- response
 
 
+class Usage(BaseModel):
+    """Token usage summed over all attempts, when the provider reports it."""
+
+    input_tokens: int | None = None
+    output_tokens: int | None = None
+
+
 class ReviewResponse(ReviewResult):
     provider: str
     latency_ms: int = Field(ge=0)
+    # Additive, optional metadata beyond the core contract.
+    prompt_version: str
+    attempts: int = Field(ge=1)
+    usage: Usage
 
 
 class HealthResponse(BaseModel):
     status: str
     provider: str
+    # True if submitted code would be sent off this machine.
+    external: bool
+    prompt_version: str
