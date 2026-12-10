@@ -12,12 +12,120 @@ prove the code is correct or secure. Submitted code is treated as data: it is **
 
 *Above: a real local-model review (Ollama `qwen2.5-coder:7b`) merged with Ruff, run in Docker.*
 
+## What does it do? (in plain words)
+
+Think of it as a second pair of eyes for a code snippet:
+
+1. **You paste code** into the editor on the left.
+2. **You press Review.** Two reviewers look at the code at the same time:
+   - an **AI model** (LLM) that reads the code like a person would and explains problems in
+     plain English, and
+   - **Ruff**, a classic rule-based checker ("linter") for Python that is very precise but only
+     knows fixed patterns.
+3. **You get a list of findings** on the right, sorted by how serious they are
+   (critical → info). Each finding says *what* is wrong, *why* it matters and *how* to fix it.
+4. **Click a finding** and the matching lines light up in the editor.
+5. Each finding is tagged **`LLM`**, **`Ruff`** or **`LLM + Ruff`**. When both reviewers flag the
+   same lines, that is a stronger signal.
+
+Typical things it catches: `eval()` on user input, SQL built by string concatenation, hardcoded
+passwords and API keys, bare `except:`, mutable default arguments, XSS via `innerHTML`.
+
+Everything runs **on your own computer**. No account, no API key and no paid service are
+needed, and your code is never sent to the internet.
+
+## Try it now
+
+### 1. Install the prerequisites (one time)
+
+| Tool | Why | Download |
+|---|---|---|
+| **Git** | to download the project | https://git-scm.com/downloads |
+| **Docker Desktop** | runs the app in containers, so you do not need to install Python or Node | https://www.docker.com/products/docker-desktop/ |
+| **Ollama** *(optional)* | runs a real AI model locally. Without it, the app uses a built-in demo reviewer | https://ollama.com/download |
+
+After installing Docker Desktop, **open it** and wait until it reports that the engine is
+running.
+
+### 2. Download and start the app
+
+Open a terminal (**PowerShell** on Windows, **Terminal** on macOS/Linux):
+
+```bash
+git clone https://github.com/Cagritrkmen/ai-code-review-assistant.git
+cd ai-code-review-assistant
+docker compose up -d --build
+```
+
+The first build downloads base images and takes a few minutes. Later starts take seconds.
+
+### 3. Open it in your browser
+
+Go to **http://localhost:3000**. You should see this:
+
+![Empty editor with a sample Python file and a Review button](docs/screenshots/idle-desktop.png)
+
+### 4. Run your first review
+
+1. Keep the sample code, choose another one from **Load sample…**, or paste your own code.
+2. Pick the **Language** (Python, JavaScript or TypeScript).
+3. Click **Review** or press `Ctrl + Enter` (`Cmd + Enter` on macOS).
+4. Click a finding to read the explanation and see its lines highlighted.
+
+It works on phones too:
+
 <p align="center">
-  <img src="docs/screenshots/review-mobile.png" alt="Mobile layout" width="260">
+  <img src="docs/screenshots/review-mobile.png" alt="Mobile layout with the editor on top and findings below (demo reviewer)" width="260">
 </p>
+
+### 5. (Optional) Use a real AI model
+
+By default the app uses a **demo reviewer** (the "mock" provider), which looks for a few fixed
+patterns. To get real AI reviews, install Ollama, then:
+
+```bash
+ollama pull qwen2.5-coder:7b        # one-time download, about 4.7 GB
+```
+
+Restart the app in Ollama mode:
+
+```powershell
+# Windows (PowerShell)
+$env:LLM_PROVIDER="ollama"; $env:LLM_TIMEOUT_SECONDS="120"; docker compose up -d
+```
+
+```bash
+# macOS / Linux
+LLM_PROVIDER=ollama LLM_TIMEOUT_SECONDS=120 docker compose up -d
+```
+
+The top-right corner of the page shows the active mode: **Provider: mock** or
+**Provider: ollama**. A real model review takes about 10–20 seconds. The very first one after a
+restart can take 1–2 minutes while the model loads into memory.
+
+### 6. Stop the app
+
+```bash
+docker compose down
+```
+
+### Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| `Cannot connect to the Docker daemon` / `docker: command not found` | Open Docker Desktop and wait until the engine is running |
+| The page does not load | Wait 10–20 s after `docker compose up`, then refresh. `docker compose ps` should show the backend as `healthy` |
+| `port is already allocated` (3000) | Another app uses port 3000. Stop it, or change `"3000:3000"` to `"3001:3000"` in `docker-compose.yml` and open http://localhost:3001 |
+| Review fails with a timeout in Ollama mode | The Ollama app must be running. Increase `LLM_TIMEOUT_SECONDS`, because the first call loads the model |
+| You changed the code but nothing changed | Rebuild: `docker compose up -d --build` |
+
+Developers who want to run the backend and frontend without Docker: see
+[Local development](#local-development).
 
 ## Contents
 
+- [What does it do?](#what-does-it-do-in-plain-words)
+- [Try it now](#try-it-now)
 - [Features](#features)
 - [Architecture](#architecture)
 - [Quick start](#quick-start)
