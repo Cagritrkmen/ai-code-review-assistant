@@ -2,12 +2,15 @@
 
 Paste Python, JavaScript or TypeScript and get **structured, line-grounded review findings**:
 severity, category, explanation, suggested fix and model-reported confidence. Each finding is
-linked to its lines in the editor.
+linked to its lines in the editor. For Python, an LLM review is merged with deterministic
+**Ruff** static analysis, and each finding shows whether it came from the model, Ruff or both.
 
 The tool is **advisory**. Findings are suggestions that can be wrong, and an empty result does not
 prove the code is correct or secure. Submitted code is treated as data: it is **never executed**.
 
-![Review result with findings linked to highlighted lines](docs/screenshots/review-desktop.png)
+![Real review by qwen2.5-coder:7b merged with Ruff: each finding is tagged LLM, Ruff or LLM + Ruff and linked to highlighted lines](docs/screenshots/review-hybrid.png)
+
+*Above: a real local-model review (Ollama `qwen2.5-coder:7b`) merged with Ruff, run in Docker.*
 
 <p align="center">
   <img src="docs/screenshots/review-mobile.png" alt="Mobile layout" width="260">
@@ -41,6 +44,10 @@ prove the code is correct or secure. Submitted code is treated as data: it is **
 - **Review UI**: CodeMirror editor with severity-coloured line highlights that follow your edits.
   Includes severity filters, expandable finding details, loading/error/empty/stale states, cancel,
   `Ctrl/Cmd+Enter`, keyboard and screen-reader support, and a responsive layout.
+- **Hybrid review (Python)**: Ruff static analysis runs in parallel with the LLM. Ruff only
+  parses the code, reads it from stdin with config files and `# noqa` ignored, and has a timeout.
+  Findings that agree are merged and tagged `LLM + Ruff`. If Ruff fails, the review still
+  returns and says so.
 - **Evaluation harness**: labelled cases (bugs, clean negatives, injection attempts) scored for
   precision, recall, F1, latency and tokens.
 
@@ -56,8 +63,11 @@ flowchart LR
     P --> L[Provider adapter<br/>mock · Ollama]
     L --> V2[Extract + validate JSON<br/>bounded retry]
     V2 --> G[Ground line ranges<br/>drop + disclose invalid]
+    V1 --> R[Ruff static analysis<br/>Python, parallel]
+    G --> M[Merge + dedupe<br/>source: llm / static / both]
+    R --> M
   end
-  G -- "summary, findings,<br/>limitations, latency" --> B
+  M -- "summary, findings,<br/>limitations, latency" --> B
 ```
 
 **Request lifecycle**
@@ -72,7 +82,11 @@ flowchart LR
 5. The text is parsed and validated against the `ReviewResult` schema. Invalid output gets one
    retry, with the schema errors (never the raw output) sent back to the model.
 6. Findings outside `1..line_count` are removed and reported. IDs are renumbered.
-7. The response adds `provider`, `latency_ms`, `prompt_version`, `attempts` and `usage`.
+7. In parallel, Python code is linted by Ruff in a worker thread. A Ruff issue and an LLM finding
+   with the same category and overlapping lines become one finding (`source: "both"`, with
+   Ruff's `rule_id`). Unmatched Ruff issues are added with `source: "static"` and
+   `confidence: null`, because a linter rule has no confidence score.
+8. The response adds `provider`, `latency_ms`, `prompt_version`, `attempts` and `usage`.
 
 ## Quick start
 
@@ -139,6 +153,8 @@ All settings are environment variables. See [.env.example](.env.example).
 | `LLM_TIMEOUT_SECONDS` | `60` | Timeout per provider attempt |
 | `LLM_MAX_RETRIES` | `1` | Retries on invalid model output |
 | `MAX_CONCURRENT_REVIEWS` | `4` | Concurrent reviews before returning 503 |
+| `STATIC_ANALYSIS` | `true` | Merge Ruff findings for Python code |
+| `STATIC_TIMEOUT_SECONDS` | `10` | Ruff subprocess timeout |
 | `MAX_CODE_CHARS` / `MAX_CODE_LINES` | `100000` / `2000` | Input limits |
 | `BACKEND_URL` | `http://127.0.0.1:8000` | Frontend proxy target (**build time**) |
 
@@ -185,8 +201,8 @@ external. Interactive docs are at `http://localhost:8000/docs`.
 ## Testing
 
 ```bash
-cd backend && pytest -q          # 53 tests: API, validation, retries, timeouts, Ollama adapter (fake HTTP), scoring
-cd frontend && npm test          # 26 tests: API client, findings panel, workbench flow, CodeMirror highlights
+cd backend && pytest -q          # 73 tests: API, validation, retries, timeouts, Ollama adapter (fake HTTP), Ruff + merge, scoring
+cd frontend && npm test          # 29 tests: API client, findings panel, finding source, workbench flow, CodeMirror highlights
 npm run lint && npm run typecheck
 ```
 
@@ -204,6 +220,8 @@ The tests cover hostile cases on purpose:
 cd backend
 python -m eval.run_eval                     # mock provider, prompt v1 vs v2
 python -m eval.run_eval --provider ollama   # real local model
+python -m eval.run_eval --provider ollama --static   # LLM + Ruff merged
+python -m eval.run_eval --provider none --static     # Ruff only
 ```
 
 **Dataset:** 14 cases in `backend/eval/cases`:
@@ -230,12 +248,17 @@ The files are read as text only.
 | Ollama `gemma3:4b` | v1 | 6 | 12 | 6 | 0.33 | 0.50 | 0.40 | 5 | 6.3 s |
 | Ollama `gemma3:4b` | v2 | 5 | 9 | 7 | 0.36 | 0.42 | 0.38 | 3 | 5.2 s |
 | Ollama `qwen2.5-coder:7b` | v1 | 9 | 7 | 3 | 0.56 | 0.75 | 0.64 | 3 | 10.9 s |
-| Ollama `qwen2.5-coder:7b` | v2 | 9 | 5 | 3 | **0.64** | **0.75** | **0.69** | 2 | 12.6 s |
+| Ollama `qwen2.5-coder:7b` | v2 | 9 | 5 | 3 | **0.64** | 0.75 | **0.69** | 2 | 12.6 s |
+| Ruff only (no LLM) | — | 7 | 2 | 5 | **0.78** | 0.58 | 0.67 | 0 | 15 ms |
+| `qwen2.5-coder:7b` + Ruff | v1 | 10 | 9 | 2 | 0.53 | **0.83** | 0.65 | 3 | 12.2 s |
+| `qwen2.5-coder:7b` + Ruff | v2 | 10 | 7 | 2 | 0.59 | **0.83** | **0.69** | 2 | 12.0 s |
 
 Reports:
 [mock](backend/eval/results/mock_v1-v2_20261209-181213.md) ·
 [gemma3:4b](backend/eval/results/ollama_v1-v2_20261209-234031.md) ·
-[qwen2.5-coder:7b](backend/eval/results/ollama_v1-v2_20261210-000444.md)
+[qwen2.5-coder:7b](backend/eval/results/ollama_v1-v2_20261210-000444.md) ·
+[Ruff only](backend/eval/results/none+ruff_v1_20261210-122342.md) ·
+[qwen + Ruff](backend/eval/results/ollama+ruff_v1-v2_20261210-123628.md)
 
 What the numbers show:
 
@@ -251,6 +274,18 @@ What the numbers show:
   needed. Ollama's JSON-schema `format` constraint does most of that work.
 - Remaining errors are mostly **category** disagreements at the right line (for example a bare
   `except` labelled `bug` but reported as `security`), plus a missed off-by-one and a missed `==`.
+- **Hybrid (Milestone 6):** Ruff alone found all 7 labelled Python issues with no false positive
+  on clean code. It cannot see JS/TS. Merging it with qwen raised recall from 0.75 to 0.83 but
+  lowered precision from 0.64 to 0.59, so F1 stayed at 0.69. The trade is more coverage for more
+  noise. The extra "false positives" are mostly real issues outside the label set (an unused
+  import, a `requests` call without a timeout) plus one duplicate where the model and Ruff
+  disagree on the category of a bare `except`. Labels were not changed after seeing results.
+- The merge rule was changed once after measurement, and this is disclosed. The first hybrid run
+  ([report](backend/eval/results/ollama+ruff_v1-v2_20261210-123002.md)) merged only exact line
+  overlaps and got v2 precision 0.53. The model often cites the `def` line one above Ruff's
+  statement line, so the same issue appeared twice. The merge now uses the same ±1 line tolerance
+  as the scoring rule and keeps Ruff's exact lines.
+- Caution: the Python cases use classic linter-detectable patterns, which favours Ruff.
 - The first qwen call took 118 s because of cold model loading. That is why the timeout is
   configurable.
 
@@ -263,8 +298,10 @@ out-of-range lines, and fenced JSON.
 
 ## Security and limitations
 
-- **Never executes submitted code.** There is no `eval` or `exec` on input, no subprocess, and no
-  model tools.
+- **Never executes submitted code.** There is no `eval` or `exec` on input, and the model has no
+  tools. The only subprocess is Ruff, which parses the code from stdin. It runs from a fixed
+  argument list with no shell, ignores config files and `# noqa`, and has a timeout. A test
+  checks that code which would create a file does not create it.
 - **Prompt injection** is reduced, not solved. The defences are delimiters, an untrusted-data
   instruction, schema-constrained output and line grounding. A model can still be misled into
   *omitting* findings, and no schema can detect that.
@@ -276,6 +313,7 @@ out-of-range lines, and fenced JSON.
 - **Not production-hardened:** there is no authentication, rate limiting per user or persistence.
   Concurrency is limited per process.
 - **Accuracy:** LLM findings can be wrong or missing. `confidence` is not calibrated.
+- **Static analysis covers Python only.** JS/TS reviews are LLM-only, and the response says so.
 - Files must fit the context window. There is no chunking for large files yet.
 
 ## Design decisions
@@ -287,6 +325,8 @@ out-of-range lines, and fenced JSON.
 | Validate **final** JSON, no streaming of findings | Partial JSON cannot be validated or grounded | Stream text, validate at end |
 | Drop invalid findings and disclose them, instead of rejecting the whole review | One bad line number should not hide valid findings | Reject and retry everything |
 | Fail fast at the concurrency limit (503) | Slow LLM calls would turn a queue into timeouts | Queue with a bounded wait |
+| Merge Ruff and LLM findings, instead of putting Ruff output into the prompt | Deterministic findings cannot be dropped or moved by the model, and each source can be measured separately | Lint hints in the prompt |
+| Ruff only, no ESLint | Ruff is one pip binary that parses only. ESLint needs Node in the backend image and loads config and plugin code | ESLint in a sandbox |
 | CodeMirror 6 over Monaco | Bundled from npm (no CDN loader), lighter, testable in jsdom | Monaco |
 | Next.js rewrite proxy | Same origin, no CORS, backend URL never reaches the client | CORS + public API URL |
 
@@ -295,11 +335,13 @@ out-of-range lines, and fenced JSON.
 ```
 backend/
   app/            main.py (HTTP), review_service.py (pipeline), prompts.py, validation.py,
-                  schemas.py, config.py, providers/ (base, mock, ollama, factory)
+                  schemas.py, config.py, static_analysis.py (Ruff), merge.py,
+                  providers/ (base, mock, ollama, factory)
   eval/           cases/, labels.json, scoring.py, run_eval.py, results/
   tests/
 frontend/
-  src/components  ReviewWorkbench (state), CodeEditor, FindingsPanel, FindingCard, SeverityBadge
+  src/components  ReviewWorkbench (state), CodeEditor, FindingsPanel, FindingCard, SeverityBadge,
+                  SourceTag
   src/lib         api client, types, severity helpers, samples, limits
 docker-compose.yml
 docs/screenshots/

@@ -7,7 +7,7 @@ Two different trust levels:
 """
 
 from enum import Enum
-from typing import Self
+from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -102,7 +102,28 @@ class Usage(BaseModel):
     output_tokens: int | None = None
 
 
+FindingSource = Literal["llm", "static", "both"]
+
+
+class ReviewedFinding(Finding):
+    """A finding as returned to the client, after merging LLM and static analysis.
+
+    Kept separate from Finding so the JSON schema sent to the LLM does not
+    ask the model to invent `source` or `rule_id`.
+    """
+
+    # llm: model only; static: Ruff only; both: Ruff and the model agree.
+    source: FindingSource = "llm"
+    # Static analysis rule, e.g. "S307" (None for LLM-only findings).
+    rule_id: str | None = Field(default=None, max_length=40)
+    # None for static-only findings: a linter rule has no confidence score,
+    # and inventing one would be a fake metric.
+    confidence: float | None = Field(default=None, ge=0.0, le=1.0)
+
+
 class ReviewResponse(ReviewResult):
+    # Up to 50 LLM findings plus up to 50 static findings.
+    findings: list[ReviewedFinding] = Field(max_length=100)
     provider: str
     latency_ms: int = Field(ge=0)
     # Additive, optional metadata beyond the core contract.

@@ -13,6 +13,7 @@ services:
       OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5-coder:7b}
       LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-60}
       MAX_CONCURRENT_REVIEWS: ${MAX_CONCURRENT_REVIEWS:-4}
+      STATIC_ANALYSIS: ${STATIC_ANALYSIS:-true}
     restart: unless-stopped
 
   frontend:

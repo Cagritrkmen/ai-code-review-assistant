@@ -4,6 +4,8 @@ Usage (from backend/):
     python -m eval.run_eval                       # mock provider, prompts v1 and v2
     python -m eval.run_eval --provider ollama     # local model (needs `ollama serve`)
     python -m eval.run_eval --prompts v2 --line-tolerance 0
+    python -m eval.run_eval --provider ollama --static   # LLM + Ruff merged
+    python -m eval.run_eval --provider none --static     # Ruff only (no LLM)
 
 Writes a Markdown report and raw JSON to eval/results/. Only numbers produced
 by an actual run are written; nothing is estimated or extrapolated.
@@ -17,8 +19,10 @@ import statistics
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from pathlib import Path
+from typing import Literal
 
 from app.config import PromptVersion, ProviderName, Settings
+from app.providers.base import LLMProvider
 from app.providers.factory import create_provider
 from app.providers.mock import MockProvider
 from app.review_service import (
@@ -32,6 +36,7 @@ from app.schemas import Language, ReviewRequest
 from eval.scoring import CaseScore, Span, compute_metrics, score_case
 
 EVAL_DIR = Path(__file__).parent
+EMPTY_LLM_RESULT = json.dumps({"summary": "static analysis only", "findings": [], "limitations": []})
 PIPELINE_ERRORS = (
     InputTooLargeError,
     ProviderTimeoutError,
@@ -66,10 +71,20 @@ def load_cases() -> list[dict]:
 
 
 async def evaluate_prompt(
-    provider_name: ProviderName, prompt: PromptVersion, line_tolerance: int
+    provider_name: ProviderName | Literal["none"],
+    prompt: PromptVersion,
+    line_tolerance: int,
+    static: bool,
 ) -> list[CaseResult]:
-    settings = Settings(llm_provider=provider_name, prompt_version=prompt)
-    provider = create_provider(settings)
+    if provider_name == "none":
+        # No LLM: the provider always answers "no findings", so only Ruff counts.
+        settings = Settings(prompt_version=prompt, static_analysis=static)
+        provider: LLMProvider = MockProvider([EMPTY_LLM_RESULT])
+    else:
+        settings = Settings(
+            llm_provider=provider_name, prompt_version=prompt, static_analysis=static
+        )
+        provider = create_provider(settings)
     slots = asyncio.Semaphore(1)  # sequential: comparable latency numbers
     results: list[CaseResult] = []
 
@@ -124,7 +139,8 @@ async def robustness_checks() -> list[tuple[str, bool, str]]:
         }],
     })
     request = ReviewRequest(language=Language.python, code="x = 1\ny = 2")
-    settings = Settings(llm_max_retries=1)
+    # LLM-output checks only: static analysis would add its own findings.
+    settings = Settings(llm_max_retries=1, static_analysis=False)
     checks: list[tuple[str, bool, str]] = []
 
     async def run(canned: list[str]):
@@ -175,6 +191,7 @@ def _summary_row(prompt: str, results: list[CaseResult]) -> str:
 def build_report(
     provider_name: str,
     model: str | None,
+    static: bool,
     line_tolerance: int,
     by_prompt: dict[str, list[CaseResult]],
     checks: list[tuple[str, bool, str]],
@@ -186,6 +203,8 @@ def build_report(
         "",
         f"- Date: {datetime.now().isoformat(timespec='seconds')}",
         f"- Provider: `{provider_name}`" + (f" (model `{model}`)" if model else ""),
+        "- Static analysis: " + ("Ruff merged with provider findings (Python cases only)"
+                                 if static else "off"),
         f"- Cases: {len(cases)} ({kinds['bug']} bug, {kinds['clean']} clean, "
         f"{kinds['injection']} injection); labelled issues: "
         f"{sum(len(c['expected']) for c in cases)}",
@@ -234,21 +253,31 @@ def build_report(
 
 async def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--provider", choices=["mock", "ollama"], default="mock")
+    parser.add_argument("--provider", choices=["mock", "ollama", "none"], default="mock",
+                        help="'none' = no LLM; use with --static to score Ruff alone")
+    parser.add_argument("--static", action="store_true",
+                        help="merge Ruff static analysis into the findings")
     parser.add_argument("--prompts", nargs="+", choices=["v1", "v2"], default=["v1", "v2"])
     parser.add_argument("--line-tolerance", type=int, default=1)
     parser.add_argument("--out", type=Path, default=EVAL_DIR / "results")
     args = parser.parse_args()
 
+    if args.provider == "none":
+        args.prompts = args.prompts[:1]  # the prompt is never sent anywhere
     by_prompt = {
-        p: await evaluate_prompt(args.provider, p, args.line_tolerance) for p in args.prompts
+        p: await evaluate_prompt(args.provider, p, args.line_tolerance, args.static)
+        for p in args.prompts
     }
     checks = await robustness_checks()
     model = Settings().ollama_model if args.provider == "ollama" else None
-    report = build_report(args.provider, model, args.line_tolerance, by_prompt, checks)
+    report = build_report(
+        args.provider, model, args.static, args.line_tolerance, by_prompt, checks
+    )
 
     args.out.mkdir(parents=True, exist_ok=True)
-    stem = f"{args.provider}_{'-'.join(args.prompts)}_{datetime.now():%Y%m%d-%H%M%S}"
+    suffix = "+ruff" if args.static else ""
+    stem = (f"{args.provider}{suffix}_{'-'.join(args.prompts)}_"
+            f"{datetime.now():%Y%m%d-%H%M%S}")
     (args.out / f"{stem}.md").write_text(report, encoding="utf-8")
     raw = {p: [asdict(r) for r in rs] for p, rs in by_prompt.items()}
     (args.out / f"{stem}.json").write_text(json.dumps(raw, indent=2), encoding="utf-8")

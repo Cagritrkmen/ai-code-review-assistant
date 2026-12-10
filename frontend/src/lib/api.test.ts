@@ -17,6 +17,8 @@ const finding = (overrides: Partial<Finding>): Finding => ({
   explanation: "e",
   suggestion: "s",
   confidence: 0.5,
+  source: "llm",
+  rule_id: null,
   ...overrides,
 });
 

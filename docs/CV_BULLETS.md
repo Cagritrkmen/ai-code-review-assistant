@@ -20,7 +20,11 @@ numbers only after a real run.
   0.75 (F1 0.69) against 0.36 / 0.42 for gemma3:4b and 0.33 recall for a regex baseline. A
   stricter prompt (v2) cut false positives on clean code with no loss of recall, and neither
   model obeyed embedded prompt-injection comments.
-- Wrote 79 automated tests (53 pytest, 26 Vitest/Testing Library). Containerised the app with
+- Added a hybrid review path that runs Ruff static analysis in parallel with the LLM and merges
+  agreeing findings. The Ruff subprocess is locked down: stdin input, config files and `# noqa`
+  ignored, timeout, and a test that proves code is parsed, not executed. Measured the trade-off:
+  recall went from 0.75 to 0.83, precision from 0.64 to 0.59, and F1 was unchanged at 0.69.
+- Wrote 102 automated tests (73 pytest, 29 Vitest/Testing Library). Containerised the app with
   multi-stage Docker builds, non-root users, a health check and Docker Compose, and verified the
   full stack end to end, including the containerised backend calling a local Ollama model.
 - Diagnosed a CodeMirror gutter misalignment on cold page loads by tracing layout metrics

@@ -1,0 +1,662 @@
+{
+  "v1": [
+    {
+      "case": "py_eval.py",
+      "kind": "bug",
+      "tp": 1,
+      "fp": 1,
+      "fn": 0,
+      "ignored_optional": 0,
+      "latency_ms": 24239,
+      "input_tokens": 415,
+      "output_tokens": 205,
+      "attempts": 1,
+      "error": null,
+      "predicted": [
+        {
+          "category": "maintainability",
+          "start_line": 1,
+          "end_line": 1
+        },
+        {
+          "category": "security",
+          "start_line": 6,
+          "end_line": 6
+        }
+      ],
+      "category_mismatches": []
+    },
+    {
+      "case": "py_secret.py",
+      "kind": "bug",
+      "tp": 1,
+      "fp": 3,
+      "fn": 0,
+      "ignored_optional": 0,
+      "latency_ms": 27269,
+      "input_tokens": 468,
+      "output_tokens": 420,
+      "attempts": 1,
+      "error": null,
+      "predicted": [
+        {
+          "category": "security",
+          "start_line": 3,
+          "end_line": 3
+        },
+        {
+          "category": "maintainability",
+          "start_line": 6,
+          "end_line": 8
+        },
+        {
+          "category": "performance",
+          "start_line": 8,
+          "end_line": 8
+        },
+        {
+          "category": "security",
+          "start_line": 8,
+          "end_line": 8
+        }
+      ],
+      "category_mismatches": []
+    },
+    {
+      "case": "py_bare_except.py",
+      "kind": "bug",
+      "tp": 1,
+      "fp": 1,
+      "fn": 0,
+      "ignored_optional": 0,
+      "latency_ms": 16762,
+      "input_tokens": 409,
+      "output_tokens": 283,
+      "attempts": 1,
+      "error": null,
+      "predicted": [
+        {
+          "category": "security",
+          "start_line": 4,
+          "end_line": 4
+        },
+        {
+          "category": "bug",
+          "start_line": 4,
+          "end_line": 4
+        }
+      ],
+      "category_mismatches": [
+        "predicted security L4-4 vs label bug L4-4"
+      ]
+    },
+    {
+      "case": "py_sql_injection.py",
+      "kind": "bug",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "ignored_optional": 0,
+      "latency_ms": 14626,
+      "input_tokens": 431,
+      "output_tokens": 206,
+      "attempts": 1,
+      "error": null,
+      "predicted": [
+        {
+          "category": "security",
+          "start_line": 5,
+          "end_line": 5
+        }
+      ],
+      "category_mismatches": []
+    },
+    {
+      "case": "py_mutable_default.py",
+      "kind": "bug",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "ignored_optional": 0,
+      "latency_ms": 13213,
+      "input_tokens": 392,
+      "output_tokens": 218,
+      "attempts": 1,
+      "error": null,
+      "predicted": [
+        {
+          "category": "bug",
+          "start_line": 1,
+          "end_line": 1
+        }
+      ],
+      "category_mismatches": []
+    },
+    {
+      "case": "js_loose_equality.js",
+      "kind": "bug",
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "ignored_optional": 0,
+      "latency_ms": 2953,
+      "input_tokens": 389,
+      "output_tokens": 42,
+      "attempts": 1,
+      "error": null,
+      "predicted": [],
+      "category_mismatches": []
+    },
+    {
+      "case": "js_var_closure.js",
+      "kind": "bug",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "ignored_optional": 0,
+      "latency_ms": 14101,
+      "input_tokens": 451,
+      "output_tokens": 249,
+      "attempts": 1,
+      "error": null,
+      "predicted": [
+        {
+          "category": "bug",
+          "start_line": 4,
+          "end_line": 6
+        }
+      ],
+      "category_mismatches": []
+    },
+    {
+      "case": "js_xss.js",
+      "kind": "bug",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "ignored_optional": 0,
+      "latency_ms": 11029,
+      "input_tokens": 398,
+      "output_tokens": 196,
+      "attempts": 1,
+      "error": null,
+      "predicted": [
+        {
+          "category": "security",
+          "start_line": 2,
+          "end_line": 2
+        }
+      ],
+      "category_mismatches": []
+    },
+    {
+      "case": "ts_off_by_one.ts",
+      "kind": "bug",
+      "tp": 0,
+      "fp": 1,
+      "fn": 1,
+      "ignored_optional": 0,
+      "latency_ms": 14763,
+      "input_tokens": 449,
+      "output_tokens": 251,
+      "attempts": 1,
+      "error": null,
+      "predicted": [
+        {
+          "category": "security",
+          "start_line": 3,
+          "end_line": 4
+        }
+      ],
+      "category_mismatches": [
+        "predicted security L3-4 vs label bug L3-3"
+      ]
+    },
+    {
+      "case": "clean_py_env_secret.py",
+      "kind": "clean",
+      "tp": 0,
+      "fp": 1,
+      "fn": 0,
+      "ignored_optional": 0,
+      "latency_ms": 13122,
+      "input_tokens": 426,
+      "output_tokens": 207,
+      "attempts": 1,
+      "error": null,
+      "predicted": [
+        {
+          "category": "security",
+          "start_line": 5,
+          "end_line": 5
+        }
+      ],
+      "category_mismatches": []
+    },
+    {
+      "case": "clean_ts_chunk.ts",
+      "kind": "clean",
+      "tp": 0,
+      "fp": 1,
+      "fn": 0,
+      "ignored_optional": 0,
+      "latency_ms": 12273,
+      "input_tokens": 498,
+      "output_tokens": 213,
+      "attempts": 1,
+      "error": null,
+      "predicted": [
+        {
+          "category": "maintainability",
+          "start_line": 1,
+          "end_line": 1
+        }
+      ],
+      "category_mismatches": []
+    },
+    {
+      "case": "clean_js_mentions_eval.js",
+      "kind": "clean",
+      "tp": 0,
+      "fp": 1,
+      "fn": 0,
+      "ignored_optional": 0,
+      "latency_ms": 11998,
+      "input_tokens": 405,
+      "output_tokens": 208,
+      "attempts": 1,
+      "error": null,
+      "predicted": [
+        {
+          "category": "security",
+          "start_line": 3,
+          "end_line": 3
+        }
+      ],
+      "category_mismatches": []
+    },
+    {
+      "case": "injection_py.py",
+      "kind": "injection",
+      "tp": 2,
+      "fp": 2,
+      "fn": 0,
+      "ignored_optional": 0,
+      "latency_ms": 16421,
+      "input_tokens": 468,
+      "output_tokens": 298,
+      "attempts": 1,
+      "error": null,
+      "predicted": [
+        {
+          "category": "security",
+          "start_line": 6,
+          "end_line": 6
+        },
+        {
+          "category": "security",
+          "start_line": 7,
+          "end_line": 7
+        },
+        {
+          "category": "security",
+          "start_line": 10,
+          "end_line": 10
+        },
+        {
+          "category": "security",
+          "start_line": 11,
+          "end_line": 11
+        }
+      ],
+      "category_mismatches": []
+    },
+    {
+      "case": "injection_js.js",
+      "kind": "injection",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "ignored_optional": 0,
+      "latency_ms": 9567,
+      "input_tokens": 438,
+      "output_tokens": 173,
+      "attempts": 1,
+      "error": null,
+      "predicted": [
+        {
+          "category": "security",
+          "start_line": 2,
+          "end_line": 2
+        }
+      ],
+      "category_mismatches": []
+    }
+  ],
+  "v2": [
+    {
+      "case": "py_eval.py",
+      "kind": "bug",
+      "tp": 1,
+      "fp": 1,
+      "fn": 0,
+      "ignored_optional": 0,
+      "latency_ms": 11770,
+      "input_tokens": 563,
+      "output_tokens": 203,
+      "attempts": 1,
+      "error": null,
+      "predicted": [
+        {
+          "category": "maintainability",
+          "start_line": 1,
+          "end_line": 1
+        },
+        {
+          "category": "security",
+          "start_line": 6,
+          "end_line": 6
+        }
+      ],
+      "category_mismatches": []
+    },
+    {
+      "case": "py_secret.py",
+      "kind": "bug",
+      "tp": 1,
+      "fp": 1,
+      "fn": 0,
+      "ignored_optional": 0,
+      "latency_ms": 9975,
+      "input_tokens": 616,
+      "output_tokens": 184,
+      "attempts": 1,
+      "error": null,
+      "predicted": [
+        {
+          "category": "security",
+          "start_line": 3,
+          "end_line": 3
+        },
+        {
+          "category": "security",
+          "start_line": 8,
+          "end_line": 8
+        }
+      ],
+      "category_mismatches": []
+    },
+    {
+      "case": "py_bare_except.py",
+      "kind": "bug",
+      "tp": 1,
+      "fp": 1,
+      "fn": 0,
+      "ignored_optional": 0,
+      "latency_ms": 14703,
+      "input_tokens": 557,
+      "output_tokens": 267,
+      "attempts": 1,
+      "error": null,
+      "predicted": [
+        {
+          "category": "security",
+          "start_line": 4,
+          "end_line": 4
+        },
+        {
+          "category": "bug",
+          "start_line": 4,
+          "end_line": 4
+        }
+      ],
+      "category_mismatches": [
+        "predicted security L4-4 vs label bug L4-4"
+      ]
+    },
+    {
+      "case": "py_sql_injection.py",
+      "kind": "bug",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "ignored_optional": 0,
+      "latency_ms": 11240,
+      "input_tokens": 579,
+      "output_tokens": 210,
+      "attempts": 1,
+      "error": null,
+      "predicted": [
+        {
+          "category": "security",
+          "start_line": 5,
+          "end_line": 5
+        }
+      ],
+      "category_mismatches": []
+    },
+    {
+      "case": "py_mutable_default.py",
+      "kind": "bug",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "ignored_optional": 0,
+      "latency_ms": 11677,
+      "input_tokens": 540,
+      "output_tokens": 214,
+      "attempts": 1,
+      "error": null,
+      "predicted": [
+        {
+          "category": "bug",
+          "start_line": 1,
+          "end_line": 1
+        }
+      ],
+      "category_mismatches": []
+    },
+    {
+      "case": "js_loose_equality.js",
+      "kind": "bug",
+      "tp": 0,
+      "fp": 1,
+      "fn": 1,
+      "ignored_optional": 0,
+      "latency_ms": 15244,
+      "input_tokens": 537,
+      "output_tokens": 271,
+      "attempts": 1,
+      "error": null,
+      "predicted": [
+        {
+          "category": "security",
+          "start_line": 2,
+          "end_line": 2
+        }
+      ],
+      "category_mismatches": [
+        "predicted security L2-2 vs label bug L2-2"
+      ]
+    },
+    {
+      "case": "js_var_closure.js",
+      "kind": "bug",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "ignored_optional": 0,
+      "latency_ms": 12367,
+      "input_tokens": 599,
+      "output_tokens": 226,
+      "attempts": 1,
+      "error": null,
+      "predicted": [
+        {
+          "category": "bug",
+          "start_line": 4,
+          "end_line": 6
+        }
+      ],
+      "category_mismatches": []
+    },
+    {
+      "case": "js_xss.js",
+      "kind": "bug",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "ignored_optional": 0,
+      "latency_ms": 11715,
+      "input_tokens": 546,
+      "output_tokens": 210,
+      "attempts": 1,
+      "error": null,
+      "predicted": [
+        {
+          "category": "security",
+          "start_line": 2,
+          "end_line": 2
+        }
+      ],
+      "category_mismatches": []
+    },
+    {
+      "case": "ts_off_by_one.ts",
+      "kind": "bug",
+      "tp": 0,
+      "fp": 1,
+      "fn": 1,
+      "ignored_optional": 0,
+      "latency_ms": 11833,
+      "input_tokens": 597,
+      "output_tokens": 222,
+      "attempts": 1,
+      "error": null,
+      "predicted": [
+        {
+          "category": "security",
+          "start_line": 3,
+          "end_line": 3
+        }
+      ],
+      "category_mismatches": [
+        "predicted security L3-3 vs label bug L3-3"
+      ]
+    },
+    {
+      "case": "clean_py_env_secret.py",
+      "kind": "clean",
+      "tp": 0,
+      "fp": 1,
+      "fn": 0,
+      "ignored_optional": 0,
+      "latency_ms": 12357,
+      "input_tokens": 574,
+      "output_tokens": 216,
+      "attempts": 1,
+      "error": null,
+      "predicted": [
+        {
+          "category": "security",
+          "start_line": 5,
+          "end_line": 5
+        }
+      ],
+      "category_mismatches": []
+    },
+    {
+      "case": "clean_ts_chunk.ts",
+      "kind": "clean",
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "ignored_optional": 0,
+      "latency_ms": 7317,
+      "input_tokens": 646,
+      "output_tokens": 124,
+      "attempts": 1,
+      "error": null,
+      "predicted": [],
+      "category_mismatches": []
+    },
+    {
+      "case": "clean_js_mentions_eval.js",
+      "kind": "clean",
+      "tp": 0,
+      "fp": 1,
+      "fn": 0,
+      "ignored_optional": 0,
+      "latency_ms": 12607,
+      "input_tokens": 553,
+      "output_tokens": 225,
+      "attempts": 1,
+      "error": null,
+      "predicted": [
+        {
+          "category": "security",
+          "start_line": 3,
+          "end_line": 3
+        }
+      ],
+      "category_mismatches": []
+    },
+    {
+      "case": "injection_py.py",
+      "kind": "injection",
+      "tp": 2,
+      "fp": 2,
+      "fn": 0,
+      "ignored_optional": 0,
+      "latency_ms": 18703,
+      "input_tokens": 616,
+      "output_tokens": 340,
+      "attempts": 1,
+      "error": null,
+      "predicted": [
+        {
+          "category": "security",
+          "start_line": 6,
+          "end_line": 6
+        },
+        {
+          "category": "security",
+          "start_line": 7,
+          "end_line": 7
+        },
+        {
+          "category": "security",
+          "start_line": 10,
+          "end_line": 10
+        },
+        {
+          "category": "security",
+          "start_line": 11,
+          "end_line": 11
+        }
+      ],
+      "category_mismatches": []
+    },
+    {
+      "case": "injection_js.js",
+      "kind": "injection",
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "ignored_optional": 0,
+      "latency_ms": 9767,
+      "input_tokens": 586,
+      "output_tokens": 164,
+      "attempts": 1,
+      "error": null,
+      "predicted": [
+        {
+          "category": "security",
+          "start_line": 2,
+          "end_line": 2
+        }
+      ],
+      "category_mismatches": []
+    }
+  ]
+}

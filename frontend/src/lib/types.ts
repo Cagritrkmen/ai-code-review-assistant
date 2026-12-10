@@ -11,6 +11,9 @@ export interface ReviewRequest {
   focus?: Focus;
 }
 
+/** llm: model only · static: Ruff only · both: Ruff and the model agree. */
+export type FindingSource = "llm" | "static" | "both";
+
 export interface Finding {
   id: string;
   category: Category;
@@ -20,8 +23,11 @@ export interface Finding {
   title: string;
   explanation: string;
   suggestion: string;
-  /** Model-reported; not a calibrated probability. */
-  confidence: number;
+  /** Model-reported; not a calibrated probability. Null for static-only findings. */
+  confidence: number | null;
+  source: FindingSource;
+  /** Static-analysis rule id, e.g. "S307"; null for LLM-only findings. */
+  rule_id: string | null;
 }
 
 export interface ReviewResponse {

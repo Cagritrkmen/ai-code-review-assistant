@@ -6,7 +6,8 @@
 - [x] Evaluation (Milestone 4) — mock, gemma3:4b and qwen2.5-coder:7b measured
 - [x] Docker and documentation (Milestone 5) — images built and run end to end (2026-12-10)
 - [ ] Learner answers interview questions (deferred to the end at learner's request)
-- [ ] Optional Milestone 6 (static analysis, diff review, GitHub integration)
+- [x] Milestone 6: Ruff static analysis merged with LLM findings (2026-12-10). Diff review and
+      GitHub integration are deliberately out of scope.
 
 ## Open verification items
 - None. Both earlier items (Docker build, real LLM run) were closed on 2026-12-10; see
@@ -186,5 +187,69 @@ Everything ran locally and no code left the machine.
   findings between v1 and v2 are within noise.
 
 ### Next
-- Learner answers the deferred interview questions.
-- Optional Milestone 6: static analysis (Ruff/Bandit) merged with LLM findings.
+- Milestone 6 (below).
+
+## Milestone 6: Hybrid review with Ruff static analysis (2026-12-10)
+
+Plan approved by the learner. Scope: Python only. Diff review and GitHub integration are out of
+scope (they need tokens and posting rights).
+
+### Completed
+- `app/static_analysis.py`: runs Ruff with `--isolated --ignore-noqa --no-cache`, code on stdin,
+  a fixed argv with no shell, and a timeout. Selected rules: `S,B,E722,F,PERF`. Rules map to
+  category and severity (exact rule first, then prefix, then a default). Ruff only parses the code.
+- `app/merge.py`: an LLM finding and a Ruff issue merge when they have the same category and
+  overlap within ±1 line.
+  - Merged findings get `source="both"`, Ruff's `rule_id` and lines, the model's explanation, and
+    the higher severity.
+  - Unmatched Ruff issues get `source="static"` and `confidence=null` (no fake score).
+  - Findings are sorted by line and their IDs renumbered.
+- `schemas.ReviewedFinding` is a response-only model. The LLM JSON schema is unchanged, so the
+  model is never asked to invent `source` or `rule_id`.
+- `review_service`: Ruff runs in a worker thread in parallel with the LLM. If Ruff fails, the review
+  degrades with a limitation note instead of failing. JS/TS reviews say they are LLM-only. At most
+  50 static findings are returned. Settings: `STATIC_ANALYSIS`, `STATIC_TIMEOUT_SECONDS`.
+- Eval: `--static` flag and `--provider none` (Ruff alone). The robustness checks run with static
+  analysis off.
+- Frontend: `SourceTag` (`LLM` / `Ruff S307` / `LLM + Ruff S608`). The detail view explains the
+  source and hides confidence for static findings.
+- README updated: architecture, features, config, security claim (Ruff is the one subprocess),
+  design decisions, and a new hero screenshot of a real qwen + Ruff review. CV bullets updated.
+
+### Evidence (actually run)
+- Backend `pytest -q` -> **73 passed** (20 new). The new tests include:
+  - noqa bypass blocked
+  - a syntax error is reported, not raised
+  - code that would create a file does not create it
+  - timeout and missing Ruff degrade gracefully
+  - merge rules
+  - the API exposes `source`, `rule_id` and `confidence=null`
+- Frontend `npm test` -> **29 passed** (3 new); lint exit 0; typecheck exit 0.
+- Eval (12 labelled issues):
+
+  | Config | P | R | F1 | FP clean |
+  |---|---|---|---|---|
+  | Ruff only | 0.78 | 0.58 | 0.67 | 0 |
+  | qwen v2 (LLM only, earlier run) | 0.64 | 0.75 | 0.69 | 2 |
+  | qwen v2 + Ruff, exact-overlap merge | 0.53 | 0.83 | 0.65 | 2 |
+  | qwen v2 + Ruff, ±1 merge (final) | 0.59 | 0.83 | 0.69 | 2 |
+
+  Reports: `none+ruff_v1_20261210-122342`, `ollama+ruff_v1-v2_20261210-123002` (first merge rule)
+  and `ollama+ruff_v1-v2_20261210-123628` (final).
+- Docker rebuilt: backend image 273 MB (was 237 MB; Ruff adds ~36 MB). Ruff works as a non-root
+  user. Via the proxy with qwen, `os.system(cmd)  # noqa` gave 1 finding: source `both`, rule
+  S605, line 4.
+- Screenshot of the real hybrid review: `docs/screenshots/review-hybrid.png`.
+
+### Analysis and honest caveats
+- The merge rule was changed after the first hybrid run, and this is disclosed. The model cited
+  `def` lines one above Ruff's statement lines, which created duplicates. The new tolerance matches
+  the scoring rule. Both reports are kept.
+- The remaining hybrid FPs are mostly real issues missing from the labels (F401, S113) plus one
+  category-disagreement duplicate (bare `except`: model says security, Ruff says bug). Labels were
+  not edited after seeing results.
+- The Python cases are classic linter patterns, which favours Ruff. A fairer benchmark would add
+  semantic bugs that Ruff cannot see.
+
+### Next
+- Learner answers the deferred interview questions (one at a time).

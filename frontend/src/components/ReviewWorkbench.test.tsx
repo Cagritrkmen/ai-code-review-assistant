@@ -38,6 +38,8 @@ const REVIEW: ReviewResponse = {
       explanation: "eval() executes arbitrary code.",
       suggestion: "Use json.loads.",
       confidence: 0.9,
+      source: "llm",
+      rule_id: null,
     },
   ],
   limitations: [],

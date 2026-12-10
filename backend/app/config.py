@@ -30,6 +30,10 @@ class Settings(BaseSettings):
     llm_max_retries: int = Field(default=1, ge=0, le=3)
     max_concurrent_reviews: int = Field(default=4, ge=1)
 
+    # Deterministic static analysis (Ruff, Python only) merged with LLM findings.
+    static_analysis: bool = True
+    static_timeout_seconds: float = Field(default=10.0, gt=0)
+
     # Input limits protect latency, cost and the model's context window.
     max_code_chars: int = Field(default=100_000, ge=1)
     max_code_lines: int = Field(default=2_000, ge=1)

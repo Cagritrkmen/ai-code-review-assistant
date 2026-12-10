@@ -2,6 +2,7 @@ import { formatLines } from "@/lib/severity";
 import type { Finding } from "@/lib/types";
 
 import { SeverityBadge } from "./SeverityBadge";
+import { SourceTag, sourceDescription } from "./SourceTag";
 
 interface FindingCardProps {
   finding: Finding;
@@ -29,7 +30,10 @@ export function FindingCard({ finding, selected, onSelect }: FindingCardProps) {
         <SeverityBadge severity={finding.severity} />
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-medium leading-snug text-ink">{finding.title}</span>
-          <span className="mt-0.5 block text-xs text-muted">{finding.category}</span>
+          <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+            <span>{finding.category}</span>
+            <SourceTag finding={finding} />
+          </span>
         </span>
         <span className="shrink-0 font-mono text-xs text-muted">{formatLines(finding)}</span>
       </button>
@@ -49,9 +53,14 @@ export function FindingCard({ finding, selected, onSelect }: FindingCardProps) {
             </p>
           </section>
           <p className="text-xs text-muted">
-            Model-reported confidence{" "}
-            <span className="font-mono text-ink">{finding.confidence.toFixed(2)}</span>
-            <span> · not a calibrated probability</span>
+            {sourceDescription(finding)}
+            {finding.confidence !== null && (
+              <>
+                {" · "}Model-reported confidence{" "}
+                <span className="font-mono text-ink">{finding.confidence.toFixed(2)}</span>
+                <span> (not a calibrated probability)</span>
+              </>
+            )}
           </p>
         </div>
       )}
